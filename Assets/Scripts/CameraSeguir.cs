@@ -44,10 +44,16 @@ public class CameraSeguir : MonoBehaviour
         Vector3 foco = alvo.position + Vector3.up * alturaDoFoco;
         Vector3 posicao = foco - rotacao * Vector3.forward * distancia;
 
-        // 3. Se tiver um morro ou árvore no caminho, aproxima a câmera.
-        if (Physics.Linecast(foco, posicao, out RaycastHit colisao, ~0, QueryTriggerInteraction.Ignore))
+        // 3. Não deixa a câmera entrar no chão (morros).
+        // Antes era um Linecast: no meio da floresta ele batia nos troncos e a câmera
+        // pulava pra dentro da cabeça do jogador (parecia 1ª pessoa ao correr).
+        // ponytail: só checa a altura do terreno na posição da câmera; se um morro ficar ENTRE
+        // câmera e jogador, voltar a usar Linecast só contra o relevo (amostrando SampleHeight na linha).
+        Terrain terreno = Terrain.activeTerrain;
+        if (terreno != null)
         {
-            posicao = colisao.point + colisao.normal * 0.2f;
+            float chao = terreno.SampleHeight(posicao) + terreno.transform.position.y + 0.3f;
+            posicao.y = Mathf.Max(posicao.y, chao);
         }
 
         transform.SetPositionAndRotation(posicao, rotacao);
