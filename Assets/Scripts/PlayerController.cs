@@ -37,6 +37,9 @@ public class PlayerController : MonoBehaviour
     private void Awake()
     {
         controle = GetComponent<CharacterController>();
+        // O padrão (0,001 m) ignora movimentos minúsculos: com FPS muito alto o personagem
+        // deixaria de andar e de detectar o chão. Com 0 ele anda igual em qualquer FPS.
+        controle.minMoveDistance = 0f;
         animador = GetComponent<Animator>();
         cameraPrincipal = Camera.main.transform;
         posicaoInicial = transform.position;

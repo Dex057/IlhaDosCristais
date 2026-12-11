@@ -11,6 +11,9 @@ public class GameManager : MonoBehaviour
     [SerializeField] private GameObject painelVitoria;
     [SerializeField] private TMP_Text textoVitoria;
 
+    // Opcional: recorde de tempo, guardado no computador (PlayerPrefs) mesmo depois de fechar o jogo.
+    private const string ChaveRecorde = "recorde";
+
     private int pontos;
     private int totalCristais;
     private float tempo;
@@ -79,8 +82,26 @@ public class GameManager : MonoBehaviour
         {
             venceu = true;
             painelVitoria.SetActive(true);
-            textoVitoria.text = $"Você encontrou todos os cristais!\nTempo: {FormatarTempo(tempo)}\n\nAperte R para jogar de novo";
+            textoVitoria.text = $"Você encontrou todos os cristais!\nTempo: {FormatarTempo(tempo)}\n{TextoRecorde()}\n\nAperte R para jogar de novo";
         }
+    }
+
+    // Compara o tempo desta partida com o melhor tempo salvo e atualiza o recorde se for menor.
+    private string TextoRecorde()
+    {
+        float recorde = PlayerPrefs.GetFloat(ChaveRecorde, float.MaxValue);
+        bool novoRecorde = tempo < recorde;
+
+        if (novoRecorde)
+        {
+            recorde = tempo;
+            PlayerPrefs.SetFloat(ChaveRecorde, recorde);
+            PlayerPrefs.Save();
+        }
+
+        return novoRecorde
+            ? $"Recorde: {FormatarTempo(recorde)} (Novo recorde!)"
+            : $"Recorde: {FormatarTempo(recorde)}";
     }
 
     private void AtualizarTextoPontos()

@@ -6,6 +6,7 @@ public class CameraSeguir : MonoBehaviour
 {
     [SerializeField] private Transform alvo;
     [SerializeField] private float distancia = 5f;
+    [SerializeField] private float distanciaMinima = 1.5f;
     [SerializeField] private float alturaDoFoco = 1.5f;
     [SerializeField] private float sensibilidade = 0.15f;
     [SerializeField] private float anguloMinimo = -20f;
@@ -44,18 +45,37 @@ public class CameraSeguir : MonoBehaviour
         Vector3 foco = alvo.position + Vector3.up * alturaDoFoco;
         Vector3 posicao = foco - rotacao * Vector3.forward * distancia;
 
-        // 3. Não deixa a câmera entrar no chão (morros).
-        // Antes era um Linecast: no meio da floresta ele batia nos troncos e a câmera
-        // pulava pra dentro da cabeça do jogador (parecia 1ª pessoa ao correr).
-        // ponytail: só checa a altura do terreno na posição da câmera; se um morro ficar ENTRE
-        // câmera e jogador, voltar a usar Linecast só contra o relevo (amostrando SampleHeight na linha).
+        // 3. Não deixa o relevo (morros) ficar entre o jogador e a câmera.
+        // Um Linecast contra tudo batia nos troncos das árvores e a câmera pulava para dentro
+        // da cabeça do jogador. Por isso só olhamos o terreno: andamos pela linha foco -> câmera
+        // e, se o chão passar da altura da linha, paramos a câmera antes (nunca perto demais).
         Terrain terreno = Terrain.activeTerrain;
         if (terreno != null)
         {
-            float chao = terreno.SampleHeight(posicao) + terreno.transform.position.y + 0.3f;
-            posicao.y = Mathf.Max(posicao.y, chao);
+            const int passos = 16;
+            const float folga = 0.3f;
+            float minimo = Mathf.Min(distanciaMinima, distancia);
+            Vector3 fim = posicao;
+            for (int i = 1; i <= passos; i++)
+            {
+                Vector3 ponto = Vector3.Lerp(foco, fim, i / (float)passos);
+                if (ponto.y < AlturaDoTerreno(terreno, ponto) + folga)
+                {
+                    float fracao = Mathf.Max((i - 1) / (float)passos, minimo / distancia);
+                    posicao = Vector3.Lerp(foco, fim, fracao);
+                    break;
+                }
+            }
+
+            // Mesmo assim a câmera nunca fica abaixo do chão onde está.
+            posicao.y = Mathf.Max(posicao.y, AlturaDoTerreno(terreno, posicao) + folga);
         }
 
         transform.SetPositionAndRotation(posicao, rotacao);
+    }
+
+    private static float AlturaDoTerreno(Terrain terreno, Vector3 ponto)
+    {
+        return terreno.SampleHeight(ponto) + terreno.transform.position.y;
     }
 }
